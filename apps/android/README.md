@@ -125,7 +125,7 @@ debug keeps an additional screen for a manual connection test with the PC.
 
 ## Building
 
-Requirements: JDK 17, Android SDK Platform 35, Build Tools 35.0.0,
+Requirements: JDK 17, Android SDK Platform 36, Build Tools 35.0.0,
 NDK 27.0.12077973 and Rust/Cargo in PATH (the version is pinned in `rust-toolchain.toml`,
 together with both Android targets; rustup installs them on first use).
 Set `JAVA_HOME` to the JDK folder and `ANDROID_HOME` to the SDK folder
@@ -1086,7 +1086,7 @@ playback state) for the PC's player. Play's User Data policy asks for:
   media info) as needed for the app's functionality, and decide whether the
   user's-own-device transfer counts as collection, with the current Play guidance.
 
-**2. Foreground services, type `connectedDevice`** (targetSdk 35, Android 14+).
+**2. Foreground services, type `connectedDevice`** (targetSdk 36, Android 14+).
 Play Console → App content → Foreground service permissions: for
 FOREGROUND_SERVICE_CONNECTED_DEVICE, a description of each use and a short video
 of it. The prerequisite permission the type needs is CHANGE_WIFI_MULTICAST_STATE (declared).
@@ -1105,6 +1105,187 @@ of it. The prerequisite permission the type needs is CHANGE_WIFI_MULTICAST_STATE
   Video: send a file from the PC and show it in Downloads.
 
 **3. Photos.** Nothing to file: the Play build doesn't declare photo access (above).
+
+## Google Play release (WN-181)
+
+Everything on the code side for submitting the `play` build. The Play Console steps
+are listed at the end; only the account owner can do them.
+
+### Building the signed bundle
+
+Play takes an Android App Bundle (`.aab`), not an APK. From `apps/android`:
+
+```powershell
+.\gradlew.bat --no-daemon :app:bundleRelease -PwindStore=play
+```
+
+Output: `app/build-play/outputs/bundle/release/app-play-release.aab` (both ABIs,
+minified, signed with the upload key). A Play release without the key configured
+stops at once with a message saying what's missing. The GitHub/F-Droid build
+(`windStore=github`) is unaffected: Gradle leaves its release unsigned and it is
+signed separately with its own key, as before (WN-162, WN-66).
+
+To check the bundle as an APK (the permission check runs on APKs), let AGP's
+bundletool make the signed universal APK from it:
+
+```powershell
+.\gradlew.bat :app:packageReleaseUniversalApk -PwindStore=play
+node ..\..\scripts\check-android-store-permissions.cjs app/build-play/outputs/apk_from_bundle/release/app-play-release-universal.apk play
+```
+
+### The upload key and Play App Signing
+
+Play App Signing: Google holds the key that signs what users install (the app
+signing key). We sign each upload with our own **upload key**, which Google
+checks and replaces with its signature. If the upload key is lost, the account
+owner can ask Play support to register a new one; the app itself isn't lost.
+
+- The upload key is `%USERPROFILE%\.windconnect\windconnect-upload.p12` (PKCS#12,
+  alias `upload`, RSA 4096, valid until 2054), outside the repository.
+- Gradle reads it from the user's `%USERPROFILE%\.gradle\gradle.properties`, never
+  from the repository:
+
+  ```properties
+  windUploadStoreFile=C:/Users/<you>/.windconnect/windconnect-upload.p12
+  windUploadStorePassword=…
+  windUploadKeyAlias=upload
+  windUploadKeyPassword=…
+  ```
+
+  The same values may come from `WIND_UPLOAD_STORE_FILE`, `WIND_UPLOAD_STORE_PASSWORD`,
+  `WIND_UPLOAD_KEY_ALIAS` and `WIND_UPLOAD_KEY_PASSWORD` (e.g. in CI).
+- **Back up** the `.p12` file and its password (from `gradle.properties`) together,
+  e.g. in a password manager. Neither is in the repository (`.gitignore` also
+  excludes `*.jks`, `*.p12`, `*.keystore`).
+- Upload certificate SHA-256:
+  `2F:DD:D9:31:6D:7E:60:06:E3:E6:23:12:BF:9A:C4:C4:4C:64:43:68:BE:4E:73:F5:FC:1F:EA:AC:54:16:75:C3`.
+  Play Console shows it under Setup → App signing after the first upload;
+  it must match.
+- The Play-installed app is signed with Google's app signing key, the GitHub APK
+  with the test key. Both use the same application id, so Android won't update
+  one with the other: switching between them needs an uninstall (and pairing again).
+
+### versionCode
+
+One `versionCode` for both builds in `app/build.gradle.kts`, raised by one with
+every version (CONTRIBUTING, WN-114). `node scripts/check-version.cjs` refuses a
+version whose `versionCode` isn't above the previous tag's, and existing tags are
+never rewritten, so every bundle uploaded to Play has a higher code than the one
+before. Both builds of one version share its code. That is fine, because Play only
+ever sees the `play` build.
+
+### Target API level
+
+Google Play requires new apps and updates to target **API 36 (Android 16)** since
+31 August 2026 (developer.android.com/google/play/requirements/target-sdk, read
+2026-11-24). `compileSdk` and `targetSdk` are 36 (WN-181). What Android 16 changes
+for apps targeting 36, and where we stand:
+- edge-to-edge can no longer be switched off: every activity with UI already calls
+  `enableEdgeToEdge()` (it was enforced from 35);
+- predictive back is on by default: the app already opts in
+  (`enableOnBackInvokedCallback`) and overrides no `onBackPressed` (`PredictiveBackTest`);
+- orientation and resizability limits are ignored on large screens: the app sets none.
+Android's local network permission is not enforced for API 36. When the target
+moves to the level that enforces it, discovery and the LAN connection will need it.
+
+### Store listing
+
+Drafts for both languages are in `fastlane/metadata/android/{en-US,pl-PL}/`:
+`title.txt`, `short_description.txt` (≤ 80), `full_description.txt` (≤ 4000),
+`changelogs/<versionCode>.txt` (≤ 500). The text describes the Play build: it says
+that SMS, calls and photos are only in the GitHub version.
+
+Images (`fastlane/metadata/android/en-US/images/`, used for both languages):
+- `icon.png`: 512×512, made by `scripts/generate-icons.cjs` from the Orbita SVG
+  (a full square; Play rounds the corners);
+- `featureGraphic.png`: 1024×500, made by the same script (mark and name only, no
+  language).
+- Still to make: **phone screenshots**, 2 to 8, 9:16, at least 1080 px on the short
+  side. `UiShotsTest` renders them on an emulator or phone (light, dark and
+  dynamic colour, home and settings):
+  `.\gradlew.bat :app:connectedDebugAndroidTest -PwindStore=play
+  "-Pandroid.testInstrumentationRunnerArguments.class=io.github.prejas3.windconnect.UiShotsTest"
+  -Pandroid.testInstrumentationRunnerArguments.uiShots=true`,
+  then `adb pull /data/local/tmp/wn160`. Suggested set:
+  `home-brand-connected`, `home-brand-light`, `settings-brand-light`, plus real
+  shots of the touchpad, a file transfer and a notification on the PC
+  (`phoneScreenshots/1.png`…). Take them on the Play build (`-PwindStore=play`),
+  so no SMS, calls or photos rows show.
+
+### Data safety: draft answers
+
+From the code and the privacy policy (szymonjankiewicz.com/p/windconnect/privacy,
+effective 24 November 2026). Data goes only between the person's own paired
+devices, end to end encrypted. With the optional relay, which the person sets up,
+only encrypted packets pass through it.
+
+- **Does the app collect or share any of the required user data types?** Play
+  counts data as *collected* when it is sent off the device. Transfers the person
+  starts to their own other device may still count, so the safe answer is
+  **Yes**, collected, not shared. Data is *shared* only when it goes to a third
+  party, and the person's own PC isn't one.
+- **Is all data encrypted in transit?** Yes (QUIC with TLS 1.3; the relay sees only
+  ciphertext).
+- **Can users request deletion?** There's no account and nothing on our side to
+  delete. Data lives on the person's devices: unpair, clear the history, or uninstall.
+  Say so in the form's explanation.
+- Types, each *collected, not shared, processed for App functionality, optional*
+  (the person turns each feature on):
+  - Messages → *Other in-app messages*: notification content (app, title, text)
+    sent to the PC (Notifications on the computer).
+  - Photos and videos → *Photos*: images copied to the clipboard and sent to the PC.
+    The Play build has no gallery access.
+  - Files and docs: files the person sends either way.
+  - App activity → *Other actions*: what's playing (title, artist, state) for the
+    PC's player; clipboard text.
+  - Device or other IDs: the device's public key fingerprint, sent to paired
+    devices and announced for discovery on trusted networks only (WN-176).
+- Not collected: location, contacts, calls, SMS (not in the Play build), personal
+  info, financial and health data, web browsing, crash logs, diagnostics and
+  analytics (the app has none), ads.
+- **Mismatch to fix on the website first:** the privacy policy still describes
+  "Photos on the computer" without saying the Play build leaves it out (WN-177). Add
+  the gallery to its sentence about what the Google Play build omits.
+
+### Play Console: the steps
+
+1. **Account.** A personal developer account (identity check, a one-time fee).
+   New personal accounts must run a **closed test with at least 12 testers who
+   stay opted in for 14 days in a row** before they can apply for production.
+2. **Create the app.** Name "WindConnect", default language English (United States),
+   app (not game), free. Accept the declarations.
+3. **Play App Signing.** On the first upload, keep "Google-generated key" (the default).
+   Then check Setup → App signing: the upload certificate's SHA-256 must be the one above.
+4. **Upload.** Testing → Internal testing (for yourself first) → Create release →
+   upload `app-play-release.aab` → the release notes from
+   `fastlane/metadata/android/*/changelogs/113.txt` → Save and roll out. Then
+   Testing → Closed testing: the same bundle, a tester list (email addresses or a
+   Google Group) of at least 12 people, and keep them in for 14 days.
+5. **Store listing.** Main store listing: the texts and images above (add the Polish
+   translation from `pl-PL/`), screenshots, category *Tools*, contact email.
+6. **App content** (Policy → App content):
+   - Privacy policy: `https://szymonjankiewicz.com/p/windconnect/privacy`.
+   - App access: "All or some functionality is restricted". Explain that the app
+     needs the free WindConnect app on a Windows 11 PC, and how to pair (link to
+     the GitHub release with the MSI, the steps, and optionally a short video). There
+     is no login.
+   - Ads: no ads.
+   - Content rating: the IARC questionnaire, category *Utility / productivity*;
+     no violence, no user-generated content shared publicly; expect *Everyone* / PEGI 3.
+   - Target audience: 18+ (not designed for children).
+   - Data safety: the answers above.
+   - Government app, financial features, health: no.
+   - **Foreground service permissions:** FOREGROUND_SERVICE_CONNECTED_DEVICE, the three
+     services and videos described in "Play Console: declarations and disclosures"
+     above.
+   - **Notification access:** if Play asks for it, the in-app disclosure (WN-179) and
+     its screenshots from `ListenerDisclosureTest`.
+7. **Closed test → production.** After 14 days with 12 testers, Dashboard →
+   "Apply for production". Answer the questions about the test, then create the
+   production release with the same or a newer bundle.
+
+Each new version: `bundleRelease -PwindStore=play` with the raised `versionCode`,
+a new `changelogs/<versionCode>.txt` in both languages, and an upload to the track.
 
 ## A quick return to the computer after it restarts (WN-142)
 

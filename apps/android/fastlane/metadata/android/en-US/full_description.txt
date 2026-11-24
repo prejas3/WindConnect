@@ -1,0 +1,20 @@
+WindConnect makes your Android phone and your Windows 11 PC work like one device. Pair them once with a QR code and they connect on their own whenever they are on the same network.
+
+• Shared clipboard: copy on one, paste on the other. Text, links and images, with a history you can pin items to.
+• Files: share anything to "Send to computer", or send files from the PC straight into your phone's Downloads, with progress and resume.
+• Notifications on the computer: your phone's notifications appear as Windows toasts. Reply to messages and dismiss them from the PC, and choose which apps are sent.
+• Media: control your phone's player from the PC and the PC's player from the phone.
+• Touchpad and keyboard: use the phone as the PC's touchpad, keyboard or presentation remote.
+• Find my phone: make it ring from the PC, even when it is on silent.
+• Battery and volume: see the phone's battery on the PC and set volumes on both sides.
+• Remote actions: lock or sleep the PC, or open a link on the PC, from the phone.
+
+Private by design
+• No account and no cloud. Your devices talk directly to each other.
+• Every connection is encrypted end to end (QUIC with TLS 1.3), and each device only trusts the keys it paired with.
+• No ads, no analytics, no crash reporting.
+• Outside your home network you can add your own relay. It only forwards encrypted packets and can't read them.
+
+WindConnect needs the free WindConnect app on your Windows 11 PC. It is open source (MIT) at github.com/prejas3/WindConnect.
+
+This Google Play version doesn't include SMS, calls or photos on the computer. Google Play restricts the permissions those features need. They are in the full version on GitHub.

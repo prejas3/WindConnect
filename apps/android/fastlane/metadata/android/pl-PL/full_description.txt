@@ -1,0 +1,20 @@
+WindConnect sprawia, że telefon z Androidem i komputer z Windows 11 działają jak jedno urządzenie. Sparuj je raz kodem QR, a połączą się same, gdy tylko będą w tej samej sieci.
+
+• Wspólny schowek: kopiujesz na jednym, wklejasz na drugim. Tekst, linki i obrazy, z historią, w której możesz przypinać elementy.
+• Pliki: udostępnij cokolwiek przez „Wyślij na komputer” albo wyślij pliki z komputera prosto do Pobranych na telefonie, z postępem i wznawianiem.
+• Powiadomienia na komputerze: powiadomienia z telefonu pojawiają się jako powiadomienia Windows. Odpowiadaj na wiadomości i zamykaj je z komputera, i wybierz, z których aplikacji mają trafiać.
+• Multimedia: steruj odtwarzaczem telefonu z komputera, a odtwarzaczem komputera z telefonu.
+• Touchpad i klawiatura: używaj telefonu jako touchpada, klawiatury albo pilota do prezentacji.
+• Znajdź telefon: niech zadzwoni z komputera, nawet w trybie cichym.
+• Bateria i głośność: stan baterii telefonu na komputerze i głośność po obu stronach.
+• Akcje zdalne: zablokuj albo uśpij komputer lub otwórz na nim link, z telefonu.
+
+Prywatność od początku
+• Bez konta i bez chmury. Urządzenia rozmawiają ze sobą bezpośrednio.
+• Każde połączenie jest szyfrowane end-to-end (QUIC z TLS 1.3), a każde urządzenie ufa tylko kluczom, z którymi zostało sparowane.
+• Bez reklam, analityki i automatycznych raportów o błędach.
+• Poza domową siecią możesz dodać własny przekaźnik. Przekazuje tylko zaszyfrowane pakiety i nie może ich odczytać.
+
+WindConnect wymaga darmowej aplikacji WindConnect na komputerze z Windows 11. Kod jest otwarty (MIT): github.com/prejas3/WindConnect.
+
+Ta wersja z Google Play nie zawiera SMS-ów, połączeń ani zdjęć na komputerze: Google Play ogranicza uprawnienia, których te funkcje potrzebują. Są w pełnej wersji na GitHubie.

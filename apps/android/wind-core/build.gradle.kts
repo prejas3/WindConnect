@@ -5,7 +5,7 @@ plugins {
 }
 
 group = "io.github.prejas3.windconnect"
-version = "0.90.0"
+version = "0.91.0"
 
 val repositoryRoot = rootProject.projectDir.resolve("../..").canonicalFile
 // WN-95: Rust builds share the repository's Cargo target folder, so the
@@ -23,7 +23,7 @@ val hostLibrary = if (isWindows) "wind_ffi.dll" else if (isMac) "libwind_ffi.dyl
 
 android {
     namespace = "io.github.prejas3.windconnect.core"
-    compileSdk = 35
+    compileSdk = 36
     ndkVersion = "27.0.12077973"
     defaultConfig {
         minSdk = 29

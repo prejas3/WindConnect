@@ -376,6 +376,16 @@
       "file": "apps/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png",
       "bytes": 9999,
       "sha256": "10efc92087145c7802cce7d01d8780012e299442efe3c5cf3b890168f7510073"
+    },
+    {
+      "file": "apps/android/fastlane/metadata/android/en-US/images/icon.png",
+      "bytes": 20959,
+      "sha256": "b3e59099af3cb9f15bb5810e0dbc96e5484acfe0dc3e05284736b898db8d1cfd"
+    },
+    {
+      "file": "apps/android/fastlane/metadata/android/en-US/images/featureGraphic.png",
+      "bytes": 23047,
+      "sha256": "9a570e7be921ad9ef73e2a6dc69b70ac0ca0210ea64d0c6e37b6c5e1ad28008d"
     }
   ]
 }

@@ -71,6 +71,18 @@ function inset(svg, unit, scale) {
     await emit(`${android}/drawable/ic_connection.xml`,vector(small,24,1.25,2));
     for(const name of ['ic_launcher','ic_launcher_round']) await emit(`${android}/mipmap-anydpi-v26/${name}.xml`,'<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/icon_background" />\n    <foreground android:drawable="@drawable/ic_launcher_foreground" />\n    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />\n</adaptive-icon>\n');
     for(const [density,size] of [['mdpi',48],['hdpi',72],['xhdpi',96],['xxhdpi',144],['xxxhdpi',192]]) for(const name of ['ic_launcher','ic_launcher_round']) {const r=await raster(wrap(inset(master,64,2/3),'#ffffff','#0d7f74',name.endsWith('round')),size);await emit(`${android}/mipmap-${density}/${name}.png`,Buffer.from(r.png,'base64'));}
+    // WN-181: Google Play's listing art. The 512 icon is a full square (Play rounds the corners itself), the mark at the
+    // launcher's 2/3 scale; the 1024×500 feature graphic carries only the name, so one image serves every language.
+    const play = 'apps/android/fastlane/metadata/android/en-US/images';
+    { const r=await raster(wrap(inset(master,64,2/3),'#ffffff','#0d7f74').replace(/ rx="[\d.]+"/,''),512); await emit(`${play}/icon.png`,Buffer.from(r.png,'base64')); }
+    {
+      const font=(await fs.readFile(path.join(root,'apps/android/app/src/main/res/font/dm_sans.ttf'))).toString('base64');
+      const mark=wrap(master,'#ffffff').replace('<svg ','<svg width="240" height="240" ');
+      await page.setViewportSize({width:1024,height:500});
+      await page.setContent(`<!doctype html><style>@font-face{font-family:DM;src:url(data:font/ttf;base64,${font})}html,body{margin:0;width:1024px;height:500px;background:#0d7f74;overflow:hidden}main{display:flex;align-items:center;justify-content:center;gap:48px;height:500px}b{font:700 92px/1 DM;color:#fff;letter-spacing:-1px}</style><main>${mark}<b>WindConnect</b></main>`);
+      await page.evaluate(()=>document.fonts.ready);
+      await emit(`${play}/featureGraphic.png`,await page.screenshot({type:'png'}));
+    }
     // CCS/1 RULE:manifest excludes itself; hashes prove every committed output was regenerated from this source/toolchain.
     await emit('assets/brand/generated.json',JSON.stringify({renderer:`Chromium ${browser.version()}`,source:'Orbita / WN-131 variant C / empty centre',outputs},null,2)+'\n');
     console.log(`${check?'Verified':'Generated'} ${outputs.length} assets directly from SVG.`);

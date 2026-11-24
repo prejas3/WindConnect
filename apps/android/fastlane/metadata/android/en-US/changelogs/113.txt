@@ -1,0 +1,1 @@
+First Google Play release. Shared clipboard, file transfer, notifications on the computer, media control, touchpad and keyboard, find my phone and remote actions between your phone and your Windows 11 PC, encrypted end to end, without an account.

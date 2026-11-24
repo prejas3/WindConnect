@@ -12,6 +12,7 @@ local.properties
 *.aab
 *.keystore
 *.jks
+*.p12
 .DS_Store
 Thumbs.db
 apps/windows/src-tauri/gen/schemas/

@@ -4,16 +4,25 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// WN-181: the Play build is signed with the upload key; Play App Signing re-signs it for users. Everything comes from
+// outside the repository: the user's ~/.gradle/gradle.properties (windUploadStoreFile, windUploadStorePassword,
+// windUploadKeyAlias, windUploadKeyPassword) or the same as environment variables (WIND_UPLOAD_STORE_FILE, …).
+// The GitHub/F-Droid build keeps its own signing: Gradle leaves its release unsigned, as before (WN-162, WN-66).
+val playBuild = rootProject.extra["windStore"] == "play"
+fun upload(name: String, env: String): String? =
+    providers.gradleProperty(name).orElse(providers.environmentVariable(env)).orNull?.takeIf { it.isNotBlank() }
+val uploadStoreFile = upload("windUploadStoreFile", "WIND_UPLOAD_STORE_FILE")
+
 android {
     namespace = "io.github.prejas3.windconnect"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "io.github.prejas3.windconnect"
         minSdk = 29
-        targetSdk = 35
-        versionCode = 112
-        versionName = "0.90.0"
+        targetSdk = 36
+        versionCode = 113
+        versionName = "0.91.0"
         @Suppress("UNCHECKED_CAST")
         ndk { abiFilters += rootProject.extra["windAbis"] as List<String> }
 
@@ -35,8 +44,20 @@ android {
         sourceSets.getByName("release").manifest.srcFile("src/play/AndroidManifest.xml")
     }
 
+    signingConfigs {
+        if (playBuild && uploadStoreFile != null) {
+            create("playUpload") {
+                storeFile = file(uploadStoreFile)
+                storePassword = upload("windUploadStorePassword", "WIND_UPLOAD_STORE_PASSWORD")
+                keyAlias = upload("windUploadKeyAlias", "WIND_UPLOAD_KEY_ALIAS") ?: "upload"
+                keyPassword = upload("windUploadKeyPassword", "WIND_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (playBuild) signingConfig = signingConfigs.findByName("playUpload")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
@@ -81,4 +102,19 @@ dependencies {
 if (rootProject.extra["windStore"] == "play") {
     base.archivesName.set("app-play")
     layout.buildDirectory.set(layout.projectDirectory.dir("build-play"))
+}
+
+// WN-181: a Play release without the upload key would be an unsigned bundle Play refuses; say so before building it.
+gradle.taskGraph.whenReady {
+    val releasePackaging = allTasks.any { t ->
+        t.project == project && t.name.contains("Release") &&
+            (t.name.startsWith("bundle") || t.name.startsWith("assemble") || t.name.startsWith("package"))
+    }
+    if (playBuild && releasePackaging && uploadStoreFile == null) {
+        throw GradleException(
+            "The Play release needs the upload key: set windUploadStoreFile, windUploadStorePassword, " +
+                "windUploadKeyAlias and windUploadKeyPassword in ~/.gradle/gradle.properties (or WIND_UPLOAD_* " +
+                "environment variables). See apps/android/README.md, \"Google Play release\"."
+        )
+    }
 }

@@ -31,7 +31,7 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: platform-tools platforms;android-35 build-tools;35.0.0 ndk;27.0.12077973
+          packages: platform-tools platforms;android-36 build-tools;35.0.0 ndk;27.0.12077973
       # The Rust pinned in rust-toolchain.toml, with both Android targets.
       - name: Set up Rust for Android
         run: rustup toolchain install
